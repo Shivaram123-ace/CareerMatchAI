@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown, ArrowRight, ArrowUpRight, BriefcaseBusiness, Check, ChevronDown,
   CircleHelp, Compass, FileText, LayoutDashboard, LogOut, MessageCircle,
-  Plus, Search, Send, Sparkles, Target, Upload, X,
+  Plus, Search, Send, Sparkles, Target, Upload, UserRound, X,
 } from "lucide-react";
 
 const api = async (url, options = {}) => {
@@ -159,6 +159,7 @@ function App() {
     { name: "Companies", icon: BriefcaseBusiness },
     { name: "My applications", icon: FileText },
     { name: "Career assistant", icon: MessageCircle },
+    { name: "My profile", icon: UserRound },
   ];
   const best = [...jobs].sort((a, b) => b.match_score - a.match_score).slice(0, 3);
   const skillCount = profile?.skills?.length || 0;
@@ -174,7 +175,7 @@ function App() {
         <div className="workspace-label">WORKSPACE</div>
         <nav className="main-nav">
           {nav.map(({ name, icon: Icon }) => (
-            <button key={name} className={`nav-item ${view === name ? "active" : ""}`} onClick={() => setView(name)}>
+            <button key={name} aria-label={name} title={name} className={`nav-item ${view === name ? "active" : ""}`} onClick={() => setView(name)}>
               <Icon size={17} strokeWidth={1.8} /><span>{name}</span>
               {name === "My applications" && applications.length > 0 && <span className="nav-count">{applications.length}</span>}
             </button>
@@ -207,6 +208,7 @@ function App() {
 
         {view === "Overview" && <Overview
           user={user} profile={profile} jobs={best} applications={applications} companies={companies}
+          totalJobs={jobs.length}
           onNavigate={setView} onSave={addApplication} knownApps={knownApps} onUpload={() => fileRef.current?.click()}
           onEdit={() => setView("My profile")}
         />}
@@ -259,7 +261,7 @@ function AuthPage({ mode, setMode, data, setData, onSubmit, error }) {
   );
 }
 
-function Overview({ user, profile, jobs, applications, companies, onNavigate, onSave, knownApps, onUpload, onEdit }) {
+function Overview({ user, profile, jobs, applications, companies, totalJobs, onNavigate, onSave, knownApps, onUpload, onEdit }) {
   const hasSkills = (profile?.skills || []).length > 0;
   return (
     <div className="page-wrap">
@@ -269,7 +271,7 @@ function Overview({ user, profile, jobs, applications, companies, onNavigate, on
       </div>
       <div className="stats-grid">
         <Stat icon={Target} label="Profile skills" value={profile?.skills?.length || 0} note={hasSkills ? "Ready for matching" : "Add skills to get started"} />
-        <Stat icon={BriefcaseBusiness} label="Roles to explore" value={jobs.length} note="Curated starter catalog" />
+        <Stat icon={BriefcaseBusiness} label="Roles to explore" value={totalJobs} note="Curated starter catalog" />
         <Stat icon={FileText} label="In your tracker" value={applications.length} note="Saved & active roles" />
         <Stat icon={Compass} label="Companies" value={companies.length} note="Across different industries" />
       </div>

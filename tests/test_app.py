@@ -66,6 +66,18 @@ def test_profile_matching_resume_and_application_tracker(client):
     assert python_role["missing_skills"]
     assert python_role["location_match"] is True
     assert python_role["experience_gap_years"] == 0
+    remote_score = python_role["match_score"]
+    client.put("/api/profile", json={
+        "skills": ["python", "flask", "sql"],
+        "experience_years": 2,
+        "preferred_location": "New York",
+    })
+    located_role = next(
+        job for job in client.get("/api/jobs").json["jobs"]
+        if job["title"] == "Junior Python Developer"
+    )
+    assert located_role["location_match"] is False
+    assert located_role["match_score"] == remote_score - 10
     created = client.post("/api/applications", json={"job_id": python_role["id"]})
     assert created.status_code == 201
     assert client.post("/api/applications", json={"job_id": python_role["id"]}).status_code == 409
@@ -82,8 +94,11 @@ def test_profile_matching_resume_and_application_tracker(client):
 def test_chat_is_grounded_in_job_catalog(client):
     register(client)
     client.put("/api/profile", json={"skills": ["react", "javascript"], "experience_years": 1})
-    response = client.post("/api/chat", json={"message": "What frontend roles fit me?"})
+    response = client.post("/api/chat", json={"message": "Which role fits me best?"})
     assert response.status_code == 200
+    assert response.json["sources"][0]["match_score"] == max(
+        source["match_score"] for source in response.json["sources"]
+    )
     assert "Frontend Developer" in response.json["answer"]
     assert response.json["sources"]
 

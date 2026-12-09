@@ -390,7 +390,18 @@ def create_app(test_config=None):
         profile = user.profile
         rows = Job.query.all()
         ranked = recommend_jobs(profile, rows, query=question)
-        best = sorted(rows, key=lambda job: ranked[job.id]["relevance_score"], reverse=True)[:3]
+        if re.search(r"\b(?:fit|best|match|suitable)\b", question.lower()):
+            ordered_jobs = sorted(
+                rows, key=lambda job: ranked[job.id]["match_score"], reverse=True
+            )
+        else:
+            ordered_jobs = sorted(
+                rows,
+                key=lambda job: 0.65 * ranked[job.id]["relevance_score"]
+                + 0.35 * ranked[job.id]["match_score"] / 100,
+                reverse=True,
+            )
+        best = ordered_jobs[:3]
         context = []
         for job in best:
             match = ranked[job.id]
